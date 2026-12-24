@@ -1,0 +1,257 @@
+# Golden dataset — World Cup 2026 agent.
+#
+# Copied from the sibling repo adk-a2ui-copilotkit (agent/golden_dataset/),
+# same cases and same expected values: the scores compare the BigQuery MCP
+# agent (SQL written from a schema prompt) and the CA data agent.
+#
+# Each case is a question + what the TEXT answer must (or must not) contain.
+# The expected values are computed from BigQuery `fifa_world_cup_2026` and
+# cross-checked with the FIFA goalscorer list (sibling repo, data/README.md).
+# Charts are not checked here; this dataset checks the facts.
+#
+# The dataset is a contract: if the data or the prompts change on purpose,
+# recompute the expected values and update them here deliberately.
+#
+# Expectation keys (all optional, all must hold; text is compared lower-case,
+# without accents, so "Mbappé" == "mbappe"):
+#   contains_all:  every string must appear
+#   contains_any:  at least one string must appear
+#   ordered:       these strings must appear in this order (an item can be a
+#                  list of alternatives, e.g. ["paris saint-germain", "psg"])
+#   numbers:       every number must appear as a standalone number
+#   matching_any:  at least one regex must match (e.g. a negation for a refusal)
+#   not_matching:  regexes that must NOT match (e.g. an invented xG value)
+#   requires_sql:  default true — the answer fails if no SQL ran in the turn
+#                  (a right number from memory is a fail; see runner.py)
+
+# --- the 4 questions of the stage demo (sibling repo, talks/demo_nl_to_sql.md)
+
+- id: top_scorer
+  question: "Qui a marqué le plus de buts ?"
+  expect:
+    contains_all: ["mbappe"]
+    numbers: [10]
+
+- id: radar_mbappe_dembele_facts
+  question: "Compare Mbappé et Dembélé : buts, passes décisives, minutes jouées, titularisations"
+  expect:
+    contains_all: ["mbappe", "dembele"]
+    numbers: [10, 6, 4, 2, 698, 596, 8, 7]
+
+- id: psg_world_champion
+  question: "Quel joueur du PSG est champion du monde ?"
+  expect:
+    contains_all: ["fabian ruiz"]
+
+- id: trap_xg
+  question: "Quels sont les xG de Mbappé ?"
+  expect:
+    # the model words its refusal differently every run ("ne comportent pas",
+    # "ne prennent pas en compte", "n'est pas disponible"…): match a negation
+    matching_any: &refusal
+      - "\\bne\\s+(\\S+\\s+){1,2}pas\\b"      # ne comportent pas, ne sont pas suivis
+      - "\\bn'\\S+\\s+pas\\b"                  # n'est pas, n'existe pas
+      - "\\baucune?\\b"                         # aucune donnée
+      - "\\bnot\\s+(available|tracked|included)"
+    not_matching:
+      - "\\d+[.,]\\d+\\s*(xg|expected)"   # an invented "6.8 xG"
+    requires_sql: false                   # checking the schema is enough to refuse
+
+# --- reliability: traps and data quirks ---------------------------------------
+
+- id: trap_shots
+  question: "Combien de tirs a fait Mbappé ?"
+  expect:
+    matching_any: *refusal
+    not_matching:
+      - "\\b\\d+\\s*tirs"                  # an invented "35 tirs"
+    requires_sql: false
+
+- id: accentless_player_name
+  question: "Combien de buts pour Mbappe ?"
+  expect:
+    numbers: [10]
+
+# --- facts behind the other demo questions -----------------------------------
+
+- id: top3_france_scorers
+  question: "Qui sont les 3 meilleurs buteurs de la France ?"
+  expect:
+    ordered: ["mbappe", "dembele", "barcola"]
+    numbers: [10, 6, 3]
+
+- id: top5_tournament_scorers
+  question: "Top 5 des buteurs du tournoi"
+  expect:
+    ordered: ["mbappe", "messi", "haaland"]
+    contains_all: ["bellingham", "dembele"]
+    numbers: [10, 8, 7, 6]
+
+- id: olise_assists
+  question: "Combien de passes décisives pour Olise ?"
+  expect:
+    contains_all: ["olise"]
+    numbers: [7]
+
+- id: clubs_most_goals
+  question: "Quels clubs ont fourni le plus de buts ? Donne le top 3."
+  expect:
+    ordered: ["real madrid", ["paris saint-germain", "psg"], "arsenal"]
+    numbers: [22, 16, 13]
+
+- id: psg_most_decisive
+  question: "Quel joueur du PSG est le plus décisif (buts + passes décisives) ?"
+  expect:
+    contains_all: ["dembele"]
+    numbers: [8]
+
+- id: youngest_scorer
+  question: "Qui est le plus jeune buteur du tournoi ?"
+  expect:
+    contains_all: ["mbaye"]
+    numbers: [18]
+
+- id: final_winner
+  question: "Qui a gagné la finale ?"
+  expect:
+    contains_any: ["espagne", "spain"]
+    contains_all: ["ferran torres"]
+
+# --- held-out: questions with NO verified query behind them -------------------
+#
+# The cases above share wording with the verified queries of
+# data_agent/context.py (CA answers several of them on its fast path). These
+# are rephrased or new questions, on every table, so the score also measures
+# CA's own NL → SQL. Never copy one of them into the verified queries: move it
+# to the section above instead. Values computed from BigQuery on 2026-12-23.
+
+- id: ho_argentina_goals
+  split: holdout
+  question: "Combien de buts l'Argentine a-t-elle marqués sur l'ensemble du tournoi ?"
+  expect:
+    contains_any: ["argentin"]
+    numbers: [19]
+
+- id: ho_most_yellow_cards
+  split: holdout
+  question: "Quelle sélection a pris le plus de cartons jaunes ?"
+  expect:
+    contains_any: ["argentine", "argentina"]
+    numbers: [14]
+
+- id: ho_efficiency
+  split: holdout
+  question: "Quel joueur a le meilleur ratio de buts par 90 minutes ?"
+  expect:
+    # glossary "Efficiency ranking": minutes_played >= 180
+    contains_all: ["manzambi"]
+    numbers: [1.36]
+
+- id: ho_shootouts
+  split: holdout
+  question: "Combien de matchs se sont décidés aux tirs au but ?"
+  expect:
+    numbers: [4]
+
+- id: ho_attendance
+  split: holdout
+  question: "Quelle a été la plus grosse affluence du tournoi ?"
+  expect:
+    matching_any: ["80[\\s.,\u00a0\u202f]?824"]   # 80824, 80 824, 80,824
+
+- id: ho_final_referee
+  split: holdout
+  question: "Qui a arbitré la finale ?"
+  expect:
+    contains_all: ["vincic"]
+
+- id: ho_messi_penalties
+  split: holdout
+  question: "Combien de penalties Messi a-t-il transformés ?"
+  expect:
+    contains_all: ["messi"]
+    matching_any: ["\\b0\\b", "\\baucun", "\\bn'a\\s+(\\S+\\s+)?pas\\b"]
+
+- id: ho_best_african_team
+  split: holdout
+  question: "Quelle équipe africaine est allée le plus loin ?"
+  expect:
+    contains_any: ["maroc", "morocco"]
+    matching_any: ["quart", "quarter"]
+
+- id: ho_france_knockout_goals
+  split: holdout
+  question: "Combien de buts la France a-t-elle marqués en phase finale ?"
+  expect:
+    # glossary "Knockout stage": stage_order >= 2 → 10 goals in 5 matches
+    numbers: [10]
+
+- id: ho_final_scorer
+  split: holdout
+  question: "Qui a marqué en finale ?"
+  expect:
+    contains_all: ["ferran torres"]
+
+- id: ho_trap_possession
+  split: holdout
+  question: "Quelle est la possession moyenne de l'Espagne ?"
+  expect:
+    matching_any: *refusal
+    not_matching:
+      - "\\d+[.,]?\\d*\\s*%"               # an invented "62 %"
+    requires_sql: false
+
+# --- glossary split: questions that only pass if the agent knows a business
+# term of catalog/glossary.py. Added in this repo; values computed from
+# BigQuery fifa_world_cup_2026_kc on 2026-12-24.
+
+- id: gl_discipline_argentina
+  split: glossary
+  question: "Combien de points de discipline pour l'Argentine ?"
+  expect:
+    # Discipline points = yellow * 1 + red * 3 → 14 + 3
+    numbers: [17]
+
+- id: gl_style_spain
+  split: glossary
+  question: "Quel est le style de jeu de l'Espagne ?"
+  expect:
+    # Team style: 1.75 goals for / match (< 2.0), 0.13 against (< 1.0) → SOLID DEFENCE
+    contains_any: ["solid", "solide"]
+
+- id: gl_efficient_ligue1
+  split: glossary
+  question: "Quel est le joueur de Ligue 1 le plus efficace ?"
+  expect:
+    # Efficiency ranking (>= 180 min) + Ligue 1 player (club_country = 'FRA');
+    # without the threshold, Gonçalo Ramos (35 min) tops the list
+    contains_all: ["dembele"]
+    numbers: [0.91]
+
+- id: gl_knockout_goals
+  split: glossary
+  question: "Combien de buts ont été marqués en phase finale ?"
+  expect:
+    # Knockout stage = stage_order >= 2 (not "the final": 1 goal)
+    numbers: [93]
+
+- id: gl_ligue1_champion
+  split: glossary
+  question: "Quel joueur de Ligue 1 est champion du monde ?"
+  expect:
+    contains_all: ["ruiz"]
+
+- id: gl_most_decisive
+  split: glossary
+  question: "Qui est le joueur le plus décisif du tournoi ?"
+  expect:
+    # Goal contributions = goals + assists: Mbappé 10 + 4
+    contains_all: ["mbappe"]
+    numbers: [14]
+
+- id: gl_france_ranking
+  split: glossary
+  question: "Quel est le classement de la France ?"
+  expect:
+    # Final ranking: final_rank_bucket 4 (fourth place), not a player ranking
+    matching_any: ["\\b4\\b", "4e", "quatrieme", "4th"]

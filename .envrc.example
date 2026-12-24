@@ -1,0 +1,12 @@
+# Copy to .envrc (gitignored) and run `direnv allow`.
+
+export GCP_PROJECT_ID=<project-id>
+export GOOGLE_CLOUD_PROJECT=$GCP_PROJECT_ID
+export BQ_DATASET_ID=fifa_world_cup_2026_kc
+
+# venv auto-activation (uv-managed)
+if [ ! -d ".venv" ]; then
+  uv venv
+fi
+export VIRTUAL_ENV="$(pwd)/.venv"
+PATH_add "$VIRTUAL_ENV/bin"

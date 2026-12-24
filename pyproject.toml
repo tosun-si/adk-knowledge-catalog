@@ -1,0 +1,30 @@
+[project]
+name = "adk-knowledge-catalog"
+version = "0.1.0"
+description = "Conversational Analytics data agents that share one business glossary from Knowledge Catalog (2026 World Cup on BigQuery)"
+requires-python = ">=3.12"
+dependencies = [
+    "google-cloud-geminidataanalytics>=0.13.7",
+    # Knowledge Catalog (formerly Dataplex Universal Catalog): the API, the
+    # SDK and the IAM roles are still named dataplex.
+    "google-cloud-dataplex>=2.22.0",
+    "google-cloud-bigquery>=3.30",
+    "pyyaml>=6.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-rerunfailures>=15.0",
+    "ruff>=0.9.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+extend-exclude = ["article"]
