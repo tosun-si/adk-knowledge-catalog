@@ -13,7 +13,8 @@ DATASET_LOCATION = "europe-west1"
 
 # Same region as the tables: lookupContext (and the agents) only see the terms
 # of a glossary in the region of the table, and an entry link lives there too.
-GLOSSARY_LOCATION = DATASET_LOCATION
+# Override with GLOSSARY_LOCATION=global to reproduce the silent failure.
+GLOSSARY_LOCATION = os.environ.get("GLOSSARY_LOCATION", DATASET_LOCATION)
 GLOSSARY_ID = "football-world-cup-2026"
 
 CA_LOCATION = "global"

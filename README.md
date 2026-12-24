@@ -48,7 +48,7 @@ make glossary       # glossary, 10 terms, 22 column links in Knowledge Catalog
 make golden-all     # measure again, agents untouched
 ```
 
-`make` lists every command, including `make golden AGENT=football_kc_verified CASES=glossary`, `make data-agents-show` and the `*-delete` targets.
+`make repeat` replays the whole protocol three times (no glossary, a `global` glossary, a glossary in the region of the tables). `make` lists every command, including `make golden AGENT=football_kc_verified CASES=glossary`, `make data-agents-show` and the `*-delete` targets.
 
 ## Development
 

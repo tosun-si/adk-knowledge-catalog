@@ -3,7 +3,7 @@
 AGENT ?= football_kc_tables
 
 .DEFAULT_GOAL := help
-.PHONY: help sync dataset glossary glossary-delete data-agents data-agents-show data-agents-delete golden golden-all lint
+.PHONY: help sync dataset glossary glossary-delete repeat data-agents data-agents-show data-agents-delete golden golden-all lint
 
 help:  ## Show this help
 	@grep -E '^[a-z][a-z0-9-]*:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
@@ -35,6 +35,9 @@ golden:  ## Golden dataset on one agent: make golden AGENT=football_kc_verified 
 golden-all:  ## Golden dataset on both agents, one after the other
 	$(MAKE) golden AGENT=football_kc_tables
 	$(MAKE) golden AGENT=football_kc_verified
+
+repeat:  ## Glossary split N times per agent: no glossary, global, regional (~20 min)
+	./scripts/repeat_runs.sh
 
 lint:  ## Ruff
 	uv run ruff check . && uv run ruff format --check .

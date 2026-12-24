@@ -47,13 +47,14 @@ To measure, I reused the 24 questions of the previous article (13 golden, 11 hel
 
 ## 2. Before: what breaks without the terms
 
+Each of the seven questions, three runs per agent, with no glossary anywhere:
+
 | Question | Term it needs | `tables` | `verified` |
 |---|---|---|---|
-| Points de discipline de l'Argentine ? (17) | Discipline points | ❌ | ❌ |
-| Style de jeu de l'Espagne ? (solid defence) | Team style | ❌ | ❌ |
-| Joueur de Ligue 1 le plus efficace ? (Dembélé, 0.91) | Efficiency ranking | ✅ | ❌ |
-| Meilleur ratio de buts par 90 minutes ? (held-out) | Efficiency ranking | ❌ | ❌ |
-| 4 other questions | Knockout stage, Ligue 1 player, ... | ✅ | ✅ |
+| Points de discipline de l'Argentine ? (17) | Discipline points | 0/3 | 0/3 |
+| Style de jeu de l'Espagne ? (solid defence) | Team style | 0/3 | 1/3 |
+| Joueur de Ligue 1 le plus efficace ? (Dembélé, 0.91) | Efficiency ranking | 0/3 | 3/3 |
+| 4 other questions | Knockout stage, Ligue 1 player, ... | 3/3 | 3/3 |
 
 The failures are honest ones. The agent doesn't invent a formula, it says what it can't find:
 
@@ -62,9 +63,9 @@ Le jeu de données ne contient pas de colonne pour les **points de discipline** 
 Cependant, l'Argentine a reçu **14 cartons jaunes** et **1 carton rouge** au cours du tournoi.
 ```
 
-On efficiency, it ranks Kaan Ayhan first: one goal in two minutes, 45 goals per 90. Without the "at least 180 minutes" rule, a cameo tops the list. The `verified` agent even stopped to ask which criterion I meant.
+On efficiency, it ranks Kaan Ayhan first: one goal in two minutes, 45 goals per 90. Without the "at least 180 minutes" rule, a cameo tops the list. The held-out question on goals per 90 fails the same way, and once an agent even stopped to ask which criterion I meant.
 
-Total before the glossary: **28/31** for `tables`, **27/31** for `verified`.
+On the full dataset, before the glossary: **28/31** for `tables`, **27/31** for `verified`.
 
 ## 3. The glossary as code
 
@@ -129,13 +130,14 @@ The answer came from `lookupContext`, the Knowledge Catalog API that returns eve
 
 ## 5. After: read at question time
 
-I didn't touch the agents. No update, no republish, still no term in their context. Same seven questions:
+I didn't touch the agents. No update, no republish, still no term in their context. Same seven questions, three runs for each setup:
 
-| | Before | `global` glossary | Glossary in `europe-west1` |
+| | No glossary | `global` glossary | Glossary in `europe-west1` |
 |---|---|---|---|
-| `football_kc_tables` | 5/7 | 4/7 | **7/7** |
-| `football_kc_verified` | 4/7 | 5/7 | **7/7** |
-| agent created after the glossary | | 1/3, then 0/3 | **7/7** |
+| `football_kc_tables` | 4/7, 4/7, 4/7 | 4/7, 5/7, 5/7 | **7/7, 7/7, 7/7** |
+| `football_kc_verified` | 5/7, 6/7, 5/7 | 4/7, 4/7, 4/7 | **7/7, 7/7, 7/7** |
+
+The discipline question is the cleanest marker, because the weight of a red card is a business choice, not something the data says: it passed in 0 of 6 runs without a glossary, 1 of 6 with the `global` one (a lucky guess of the formula, most likely), and 6 of 6 once the glossary sat in the region of the tables. `scripts/repeat_runs.sh` replays the whole protocol.
 
 The answers now use the definitions of the catalog:
 
