@@ -10,7 +10,7 @@ The data agents of [adk-conversational-analytics](https://github.com/tosun-si/ad
 - `data_agents/`: `football_kc_tables` (tables only) and `football_kc_verified` (plus verified queries);
 - `golden_dataset/`: 31 questions, 7 of which only pass if the agent knows a term.
 
-Observed on 2026-12-24: both agents score 31/31, read the terms at question time (no republish), and follow a changed definition within 30 seconds. The glossary must be in the region of the tables: a `global` glossary is silently ignored. The full write-up is in [`article/article.md`](article/article.md).
+Observed on 2026-12-24: both agents score 31/31, read the terms at question time (no republish), and follow a changed definition within 30 seconds. The glossary must be in the region of the tables: a `global` glossary is silently ignored. The full write-up: [One glossary for every data agent](https://github.com/tosun-si/tech-articles/tree/main/knowledge-catalog-shared-glossary) (draft).
 
 ## Getting started
 

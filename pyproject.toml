@@ -25,6 +25,3 @@ testpaths = ["tests"]
 
 [tool.uv]
 package = false
-
-[tool.ruff]
-extend-exclude = ["article"]
